@@ -7,6 +7,8 @@ interface WhatsAppMemorySectionProps {
   pollIntervalMs?: number;
 }
 
+const numberFormatter = new Intl.NumberFormat('en-US');
+
 export function WhatsAppMemorySection({ pollIntervalMs = 30000 }: WhatsAppMemorySectionProps) {
   const { t } = useT();
   const [chatCount, setChatCount] = useState<number | null>(null);
@@ -56,7 +58,7 @@ export function WhatsAppMemorySection({ pollIntervalMs = 30000 }: WhatsAppMemory
             {t('whatsapp.title')}
           </span>
           <span className="text-xs text-stone-500 dark:text-neutral-400">
-            {chatCount.toLocaleString()}{' '}
+            {numberFormatter.format(chatCount)}{' '}
             {chatCount !== 1 ? t('whatsapp.chatsSynced') : t('whatsapp.chatSynced')}
             {lastSyncTs !== null && <> · {relativeTime(lastSyncTs, t)}</>}
           </span>

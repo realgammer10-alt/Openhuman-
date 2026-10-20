@@ -21,11 +21,15 @@ let _testOverride: Platform | null = null;
  */
 export function setTestPlatform(platform: Platform): void {
   _testOverride = platform;
+  _isIOSCache = null;
+  _isAndroidCache = null;
 }
 
 /** Restore automatic detection (call in afterEach). */
 export function clearTestPlatform(): void {
   _testOverride = null;
+  _isIOSCache = null;
+  _isAndroidCache = null;
 }
 
 // -- detection ---------------------------------------------------------------

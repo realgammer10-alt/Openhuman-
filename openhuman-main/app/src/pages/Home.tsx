@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import ConnectionIndicator from '../components/ConnectionIndicator';
+import SystemHealthPanel from '../components/dashboard/SystemHealthPanel';
 import {
   DiscordBanner,
   PromotionalCreditsBanner,
@@ -244,6 +245,8 @@ const Home = () => {
           <p className="text-sm text-stone-500 dark:text-neutral-400 text-center mb-6 leading-relaxed">
             {statusCopy}
           </p>
+
+          <SystemHealthPanel />
 
           {/* Recovery action: only shown when the local core sidecar is
               the broken link — internet/backend outages are not actionable

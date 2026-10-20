@@ -42,6 +42,7 @@ const MIN_MEMBERS = 1;
 const MAX_DEBATE_ROUNDS = 4;
 const MIN_DEBATE_ROUNDS = 2;
 const DEFAULT_REASONING_MODEL = 'reasoning-v1';
+const numberFormatter = new Intl.NumberFormat('en-US');
 
 type SeatMode = 'default' | 'profile' | 'custom';
 
@@ -603,7 +604,7 @@ function estimateTokens(text: string): number {
 }
 
 function formatTokenCount(value: number): string {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(value);
+  return numberFormatter.format(value);
 }
 
 function buildMemberSynthesisInput(

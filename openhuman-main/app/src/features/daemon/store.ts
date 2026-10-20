@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 
 export type DaemonStatus = 'starting' | 'stopping' | 'running' | 'error' | 'disconnected';
 export type ComponentStatus = 'ok' | 'error' | 'starting';
@@ -63,9 +63,10 @@ const updateUserState = (
   userId: string,
   updater: (current: DaemonUserState) => DaemonUserState
 ): void => {
+  const nextState = updater(currentUserState(userId));
   daemonState = {
     ...daemonState,
-    byUser: { ...daemonState.byUser, [userId]: updater(currentUserState(userId)) },
+    byUser: { ...daemonState.byUser, [userId]: nextState },
   };
   emitChange();
 };
@@ -80,12 +81,21 @@ export const subscribeDaemonStore = (listener: () => void): (() => void) => {
 export const getDaemonUserState = (userId?: string): DaemonUserState =>
   currentUserState(userId || '__pending__');
 
-export const useDaemonUserState = (userId?: string): DaemonUserState =>
-  useSyncExternalStore(
-    subscribeDaemonStore,
-    () => getDaemonUserState(userId),
-    () => getDaemonUserState(userId)
-  );
+export const useDaemonUserState = (userId?: string): DaemonUserState => {
+  const [state, setState] = useState<DaemonUserState>(() => getDaemonUserState(userId));
+
+  useEffect(() => {
+    const handleChange = () => {
+      setState(getDaemonUserState(userId));
+    };
+
+    const unsubscribe = subscribeDaemonStore(handleChange);
+    setState(getDaemonUserState(userId));
+    return unsubscribe;
+  }, [userId]);
+
+  return state;
+};
 
 export const updateHealthSnapshot = (userId: string, healthSnapshot: HealthSnapshot): void => {
   updateUserState(userId, current => {
@@ -143,4 +153,9 @@ export const setAutoStartEnabled = (userId: string, enabled: boolean): void => {
 
 export const setIsRecovering = (userId: string, isRecovering: boolean): void => {
   updateUserState(userId, current => ({ ...current, isRecovering }));
+};
+
+export const resetDaemonStore = (): void => {
+  daemonState = { byUser: {} };
+  emitChange();
 };

@@ -42,6 +42,22 @@ describe('platform detection', () => {
     expect(typeof getIsIOS()).toBe('boolean');
   });
 
+  it('clears cached platform values when overrides change', () => {
+    setTestPlatform('ios');
+    expect(getIsIOS()).toBe(true);
+    expect(getIsMobile()).toBe(true);
+
+    setTestPlatform('desktop');
+    expect(getIsIOS()).toBe(false);
+    expect(getIsAndroid()).toBe(false);
+    expect(getIsMobile()).toBe(false);
+
+    clearTestPlatform();
+    expect(typeof getIsIOS()).toBe('boolean');
+    expect(typeof getIsAndroid()).toBe('boolean');
+    expect(typeof getIsMobile()).toBe('boolean');
+  });
+
   it('getIsAndroid reflects the "android" test override', () => {
     setTestPlatform('android');
     expect(getIsAndroid()).toBe(true);

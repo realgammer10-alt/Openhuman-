@@ -15,6 +15,7 @@ import UninstallSkillConfirmDialog from './UninstallSkillConfirmDialog';
 const log = debug('skills:explorer-tab');
 const CATALOG_PAGE_SIZE = 60;
 const SEARCH_DEBOUNCE_MS = 300;
+const numberFormatter = new Intl.NumberFormat('en-US');
 
 function SourceBadge({ source }: { source: string }) {
   const SOURCE_COLORS: Record<string, string> = {
@@ -696,7 +697,7 @@ export default function SkillsExplorerTab({ onToast }: SkillsExplorerTabProps) {
           }`}>
           {t('skills.explorer.registryTab')}
           {catalogTotal > 0 && (
-            <span className="ml-1.5 text-[10px] opacity-70">{catalogTotal.toLocaleString()}</span>
+            <span className="ml-1.5 text-[10px] opacity-70">{numberFormatter.format(catalogTotal)}</span>
           )}
         </button>
         <button
@@ -913,8 +914,8 @@ export default function SkillsExplorerTab({ onToast }: SkillsExplorerTabProps) {
                 <p className="mt-3 px-1 text-center text-[11px] text-stone-400 dark:text-neutral-500">
                   {t('skills.explorer.showingOf')
                     .replace('{shown}', String(displayedCatalog.length))
-                    .replace('{total}', catalogTotal.toLocaleString()) ||
-                    `Showing ${displayedCatalog.length} of ${catalogTotal.toLocaleString()} results. Refine your search to see more.`}
+                    .replace('{total}', numberFormatter.format(catalogTotal)) ||
+                    `Showing ${displayedCatalog.length} of ${numberFormatter.format(catalogTotal)} results. Refine your search to see more.`}
                 </p>
               )}
             </>

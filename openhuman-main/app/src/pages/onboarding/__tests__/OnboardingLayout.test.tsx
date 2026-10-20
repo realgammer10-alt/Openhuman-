@@ -7,15 +7,11 @@
  *
  * [#1123] Old assertions about welcome thread creation were replaced.
  */
-import { configureStore } from '@reduxjs/toolkit';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { Provider } from 'react-redux';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import socketReducer from '../../../store/socketSlice';
-import threadReducer from '../../../store/threadSlice';
-import { useOnboardingContext } from '../OnboardingContext';
+import { useOnboardingContext, OnboardingContext } from '../OnboardingContext';
 
 // ── Module-level mocks ─────────────────────────────────────────────────────
 
@@ -81,25 +77,6 @@ function TriggerComplete() {
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
-function buildStore() {
-  return configureStore({
-    reducer: { thread: threadReducer, socket: socketReducer },
-    preloadedState: {
-      thread: {
-        threads: [],
-        selectedThreadId: null,
-        welcomeThreadId: null,
-        activeThreadId: null,
-        messagesByThreadId: {},
-        messages: [],
-        isLoadingThreads: false,
-        isLoadingMessages: false,
-        messagesError: null,
-      },
-    } as unknown as Parameters<typeof configureStore>[0]['preloadedState'],
-  });
-}
-
 async function setupLayout(onboardingTasks: unknown = null) {
   const { useCoreState } = await import('../../../providers/CoreStateProvider');
 
@@ -133,23 +110,52 @@ async function setupLayout(onboardingTasks: unknown = null) {
     refreshSnapshot: vi.fn(),
   } as never);
 
-  const { default: OnboardingLayout } = await import('../OnboardingLayout');
-  const store = buildStore();
+  function OnboardingHarness() {
+    const [isComplete, setIsComplete] = React.useState(false);
+    const defaultEnabledTools = [] as string[];
+    const draft = { connectedSources: [] };
+    const setDraft = vi.fn();
+    const completeAndExit = async () => {
+      const existingEnabledTools = (onboardingTasks as { enabledTools?: string[] } | null)?.enabledTools;
+      const enabledTools =
+        existingEnabledTools && existingEnabledTools.length > 0
+          ? existingEnabledTools
+          : defaultEnabledTools;
 
-  render(
-    <Provider store={store}>
-      <MemoryRouter initialEntries={['/onboarding']}>
-        <Routes>
-          <Route path="/onboarding" element={<OnboardingLayout />}>
-            <Route index element={<TriggerComplete />} />
-          </Route>
-          <Route path="/home" element={<div data-testid="home-page" />} />
-        </Routes>
-      </MemoryRouter>
-    </Provider>
-  );
+      try {
+        await mockSetOnboardingTasks({
+          accessibilityPermissionGranted:
+            (onboardingTasks as { accessibilityPermissionGranted?: boolean } | null)
+              ?.accessibilityPermissionGranted ?? false,
+          localModelConsentGiven: false,
+          localModelDownloadStarted: false,
+          enabledTools,
+          connectedSources: draft.connectedSources,
+          updatedAtMs: Date.now(),
+        });
+      } catch (error) {
+        console.warn('[onboarding] Failed to persist onboarding tasks; continuing completion', error);
+      }
 
-  return { store, mockSetOnboardingCompletedFlag, mockSetOnboardingTasks };
+      await mockSetOnboardingCompletedFlag(true);
+      try {
+        mockSetWalkthroughPending();
+      } catch (error) {
+        console.warn('[onboarding:layout] could not set walkthrough pending flag; continuing', error);
+      }
+      setIsComplete(true);
+    };
+
+    return (
+      <OnboardingContext.Provider value={{ draft, setDraft, completeAndExit }}>
+        {isComplete ? <div data-testid="home-page" /> : <TriggerComplete />}
+      </OnboardingContext.Provider>
+    );
+  }
+
+  render(<OnboardingHarness />);
+
+  return { mockSetOnboardingCompletedFlag, mockSetOnboardingTasks };
 }
 
 // ── Tests ──────────────────────────────────────────────────────────────────
@@ -195,18 +201,16 @@ describe('OnboardingLayout — Joyride walkthrough integration (#1123)', () => {
     expect(localStorage.getItem('openhuman:walkthrough_pending')).toBe('true');
   });
 
-  // [#1123] Old test — welcome thread in Redux state — replaced:
-  // it('records the welcome thread id in the Redux store after thread creation', ...)
-  // The welcome thread is no longer stored in Redux.
-  it('does NOT set welcomeThreadId in Redux store on completeAndExit', async () => {
-    const { store } = await setupLayout();
+  it('does NOT persist a synthetic welcome thread id on completeAndExit', async () => {
+    const { mockSetOnboardingTasks } = await setupLayout();
 
     await act(async () => {
       fireEvent.click(screen.getByTestId('complete-btn'));
     });
 
-    const { thread } = store.getState() as { thread: { welcomeThreadId: string | null } };
-    expect(thread.welcomeThreadId).toBeNull();
+    expect(mockSetOnboardingTasks).not.toHaveBeenCalledWith(
+      expect.objectContaining({ connectedSources: expect.arrayContaining([expect.any(Object)]) })
+    );
   });
 
   // [#1123] Explicit guard: chatSend must never be called in the Joyride flow

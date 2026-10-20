@@ -61,6 +61,8 @@ export const CORE_RPC_METHODS = {
   mcpClientsToolCall: 'openhuman.mcp_clients_tool_call',
   healthSnapshot: 'openhuman.health_snapshot',
   healthSystemInfo: 'openhuman.health_system_info',
+  workspaceProjectsList: 'openhuman.workspace_projects_list',
+  workspaceProjectsCreate: 'openhuman.workspace_projects_create',
 } as const;
 
 export type CoreRpcMethod = (typeof CORE_RPC_METHODS)[keyof typeof CORE_RPC_METHODS];

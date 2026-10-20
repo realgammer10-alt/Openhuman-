@@ -4,6 +4,7 @@ use serde_json::{Map, Value};
 use crate::core::all::{ControllerFuture, RegisteredController};
 use crate::core::{ControllerSchema, FieldSchema, TypeSchema};
 use crate::openhuman::config::rpc as config_rpc;
+use crate::openhuman::workspace::projects as projects_rpc;
 use crate::openhuman::workspace::rpc as workspace_rpc;
 use crate::rpc::RpcOutcome;
 
@@ -12,6 +13,8 @@ pub fn all_controller_schemas() -> Vec<ControllerSchema> {
         schemas("file_read"),
         schemas("file_write"),
         schemas("file_reset"),
+        schemas("projects_list"),
+        schemas("projects_create"),
     ]
 }
 
@@ -28,6 +31,14 @@ pub fn all_registered_controllers() -> Vec<RegisteredController> {
         RegisteredController {
             schema: schemas("file_reset"),
             handler: handle_file_reset,
+        },
+        RegisteredController {
+            schema: schemas("projects_list"),
+            handler: handle_projects_list,
+        },
+        RegisteredController {
+            schema: schemas("projects_create"),
+            handler: handle_projects_create,
         },
     ]
 }
@@ -64,6 +75,23 @@ fn workspace_file_outputs() -> Vec<FieldSchema> {
     ]
 }
 
+fn project_fields() -> Vec<FieldSchema> {
+    vec![
+        FieldSchema {
+            name: "name",
+            ty: TypeSchema::String,
+            comment: "Project directory name.",
+            required: true,
+        },
+        FieldSchema {
+            name: "path",
+            ty: TypeSchema::String,
+            comment: "Canonical project directory path.",
+            required: true,
+        },
+    ]
+}
+
 pub fn schemas(function: &str) -> ControllerSchema {
     match function {
         "file_read" => ControllerSchema {
@@ -94,6 +122,32 @@ pub fn schemas(function: &str) -> ControllerSchema {
             description: "Restore an editable persona file to its bundled default.",
             inputs: vec![filename_input()],
             outputs: workspace_file_outputs(),
+        },
+        "projects_list" => ControllerSchema {
+            namespace: "workspace",
+            function: "projects_list",
+            description: "List directories in the user's OpenHuman projects directory.",
+            inputs: vec![],
+            outputs: vec![FieldSchema {
+                name: "projects",
+                ty: TypeSchema::Array(Box::new(TypeSchema::Object {
+                    fields: project_fields(),
+                })),
+                comment: "Project names and their canonical directory paths.",
+                required: true,
+            }],
+        },
+        "projects_create" => ControllerSchema {
+            namespace: "workspace",
+            function: "projects_create",
+            description: "Create a project directory inside the user's OpenHuman projects directory.",
+            inputs: vec![FieldSchema {
+                name: "name",
+                ty: TypeSchema::String,
+                comment: "Project directory name.",
+                required: true,
+            }],
+            outputs: project_fields(),
         },
         _other => ControllerSchema {
             namespace: "workspace",
@@ -162,6 +216,29 @@ fn handle_file_reset(params: Map<String, Value>) -> ControllerFuture {
     })
 }
 
+fn handle_projects_list(_params: Map<String, Value>) -> ControllerFuture {
+    Box::pin(async move {
+        let projects_dir = crate::openhuman::config::default_projects_dir();
+        let result = projects_rpc::list_projects(&projects_dir);
+        if let Err(ref error) = result {
+            log::warn!("[workspace][projects] list failed: {error}");
+        }
+        to_json(result?)
+    })
+}
+
+fn handle_projects_create(params: Map<String, Value>) -> ControllerFuture {
+    Box::pin(async move {
+        let name = read_required::<String>(&params, "name")?;
+        let projects_dir = crate::openhuman::config::default_projects_dir();
+        let result = projects_rpc::create_project(&projects_dir, &name);
+        if let Err(ref error) = result {
+            log::warn!("[workspace][projects] create failed: {error}");
+        }
+        to_json(result?)
+    })
+}
+
 fn read_required<T: DeserializeOwned>(params: &Map<String, Value>, key: &str) -> Result<T, String> {
     let value = params
         .get(key)
@@ -181,9 +258,21 @@ mod tests {
     #[test]
     fn all_schemas_use_workspace_namespace() {
         let all = all_controller_schemas();
-        assert_eq!(all.len(), 3);
+        assert_eq!(all.len(), 5);
         for schema in &all {
             assert_eq!(schema.namespace, "workspace");
+        }
+    }
+
+    #[test]
+    fn controller_schemas_match_registered_controllers() {
+        let schemas = all_controller_schemas();
+        let controllers = all_registered_controllers();
+        assert_eq!(schemas.len(), controllers.len());
+        for schema in schemas {
+            assert!(controllers
+                .iter()
+                .any(|controller| controller.schema == schema));
         }
     }
 
@@ -196,6 +285,46 @@ mod tests {
         assert!(methods.contains(&"openhuman.workspace_file_read".to_string()));
         assert!(methods.contains(&"openhuman.workspace_file_write".to_string()));
         assert!(methods.contains(&"openhuman.workspace_file_reset".to_string()));
+        assert!(methods.contains(&"openhuman.workspace_projects_list".to_string()));
+        assert!(methods.contains(&"openhuman.workspace_projects_create".to_string()));
+    }
+
+    #[test]
+    fn project_schemas_match_the_frontend_wire_contract() {
+        let list = schemas("projects_list");
+        assert!(list.inputs.is_empty());
+        assert_eq!(
+            list.outputs.iter().map(|field| field.name).collect::<Vec<_>>(),
+            vec!["projects"]
+        );
+        assert!(list.outputs[0].required);
+        assert_eq!(
+            list.outputs[0].ty,
+            TypeSchema::Array(Box::new(TypeSchema::Object {
+                fields: project_fields()
+            }))
+        );
+
+        let create = schemas("projects_create");
+        assert_eq!(
+            create.inputs.iter().map(|field| field.name).collect::<Vec<_>>(),
+            vec!["name"]
+        );
+        assert!(create.inputs[0].required);
+        assert_eq!(
+            create
+                .outputs
+                .iter()
+                .map(|field| field.name)
+                .collect::<Vec<_>>(),
+            vec!["name", "path"]
+        );
+        assert!(create.outputs.iter().all(|field| field.required));
+        assert!(create
+            .inputs
+            .iter()
+            .all(|field| field.ty == TypeSchema::String));
+        assert_eq!(create.outputs, project_fields());
     }
 
     #[test]

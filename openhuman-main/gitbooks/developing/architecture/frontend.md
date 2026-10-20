@@ -894,6 +894,7 @@ Defined in **`app/src/AppRoutes.tsx`** (HashRouter). Approximate map:
 /onboarding        → Onboarding (auth, onboarding not complete)
 /mnemonic          → Mnemonic / encryption setup (auth)
 /home              → Home (auth + onboarding + encryption key)
+/projects          → Projects (auth; lists/creates folders in the projects directory)
 /intelligence      → Intelligence (auth)
 /skills            → Skills (auth)
 /conversations     → Conversations (auth)
@@ -902,6 +903,14 @@ Defined in **`app/src/AppRoutes.tsx`** (HashRouter). Approximate map:
 /settings/*        → Settings (auth)
 *                  → DefaultRedirect
 ```
+
+The desktop Projects page uses `openhuman.workspace_projects_list` and
+`openhuman.workspace_projects_create` to manage directories in
+`~/OpenHuman/projects` (or the path configured by
+`OPENHUMAN_PROJECTS_DIR`; see
+[`default_projects_dir`](../../../src/openhuman/config/schema/load/dirs.rs)).
+Creating a project creates a directory only; **Open folder** reveals it in the
+host file manager. The page is not included in the mobile route set.
 
 There is **no** top-level `/login` route in `AppRoutes`; authentication flows are handled via welcome/onboarding and backend redirects.
 

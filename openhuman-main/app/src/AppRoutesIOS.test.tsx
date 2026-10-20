@@ -75,6 +75,12 @@ describe('AppRoutesIOS', () => {
       expect(screen.getByTestId('mobile-tab-bar')).toBeInTheDocument();
     });
 
+    it('redirects /projects to /human when paired', () => {
+      renderAt('/projects');
+      expect(screen.getByTestId('page-human')).toBeInTheDocument();
+      expect(screen.queryByTestId('projects-page')).not.toBeInTheDocument();
+    });
+
     it('redirects unknown paths to /human when paired', () => {
       renderAt('/');
       expect(screen.getByTestId('page-human')).toBeInTheDocument();

@@ -1,6 +1,7 @@
 //! Workspace layout and bootstrap files (CLI `init` and similar entrypoints).
 
 pub mod ops;
+pub mod projects;
 pub mod rpc;
 mod schemas;
 pub mod state;

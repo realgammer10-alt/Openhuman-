@@ -1,9 +1,16 @@
 ---
 name: ship-and-babysit
 description: "End-to-end PR shipping workflow for tinyhumansai/openhuman: commit local changes, push to the user's fork, open or reuse a PR against main, then babysit CI and CodeRabbit feedback until the PR is green and clean. Use when the user asks to ship, open a PR, monitor CI, address review comments, or 'babysit' a branch."
+argument-hint: "Ship this branch and babysit the PR until it is green"
+allowed-tools: Bash, Read, Edit, Write, Agent, Skill
+user-invocable: true
+model: inherit
+disable-model-invocation: false
 ---
 
 # Ship and Babysit
+
+This skill is designed to be usable from Claude Code via the `.claude/commands/ship-and-babysit.md` slash command and as a project skill in `.claude/skills/ship-and-babysit/SKILL.md`.
 
 Use this skill for `tinyhumansai/openhuman` when the user wants a branch shipped end to end:
 

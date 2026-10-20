@@ -11,6 +11,7 @@ interface InferenceBudgetProps {
   isLoadingCredits: boolean;
 }
 
+const numberFormatter = new Intl.NumberFormat('en-US');
 const fmtUsd = (n: number): string => `$${(n ?? 0).toFixed(2)}`;
 
 const formatCycleEnds = (iso: string, notAvailable: string): string => {
@@ -168,7 +169,7 @@ const UsageBreakdown = ({
           <div className="text-stone-400">
             {t('settings.billing.inferenceBudget.calls').replace(
               '{count}',
-              inferenceCalls.toLocaleString()
+              numberFormatter.format(inferenceCalls)
             )}
           </div>
         </div>
@@ -178,7 +179,7 @@ const UsageBreakdown = ({
           <div className="text-stone-400">
             {t('settings.billing.inferenceBudget.calls').replace(
               '{count}',
-              integrationCalls.toLocaleString()
+              numberFormatter.format(integrationCalls)
             )}
           </div>
         </div>
@@ -250,7 +251,7 @@ const TopModels = ({ rows }: { rows: TeamUsageModelRow[] }) => {
               className="flex items-center justify-between text-[11px]">
               <span className="text-stone-700 truncate mr-2">{r.model || r.provider}</span>
               <span className="text-stone-500 flex-shrink-0">
-                {fmtUsd(r.spentUsd)} · {r.calls.toLocaleString()}
+                {fmtUsd(r.spentUsd)} · {numberFormatter.format(r.calls)}
               </span>
             </li>
           ))}
@@ -283,7 +284,7 @@ const TopIntegrations = ({ rows }: { rows: TeamUsageIntegrationRow[] }) => {
                 {r.action ? ` · ${r.action}` : ''}
               </span>
               <span className="text-stone-500 flex-shrink-0">
-                {fmtUsd(r.spentUsd)} · {r.calls.toLocaleString()}
+                {fmtUsd(r.spentUsd)} · {numberFormatter.format(r.calls)}
               </span>
             </li>
           ))}

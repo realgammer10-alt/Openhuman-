@@ -1,14 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  incrementConnectionAttempts,
-  resetConnectionAttempts,
-  setAutoStartEnabled,
-  setDaemonStatus,
-  setIsRecovering,
-} from '../../features/daemon/store';
-import { isTauri } from '../../utils/tauriCommands';
+let daemonStore: typeof import('../../features/daemon/store');
+let tauriUtils: typeof import('../../utils/tauriCommands');
 
 const mockStartDaemon = vi.fn();
 const mockRestartDaemon = vi.fn();
@@ -28,15 +22,19 @@ const freshUser = (() => {
 })();
 
 const resetUser = (uid: string): void => {
-  resetConnectionAttempts(uid);
-  setAutoStartEnabled(uid, false);
-  setIsRecovering(uid, false);
-  setDaemonStatus(uid, 'disconnected');
+  daemonStore.resetConnectionAttempts(uid);
+  daemonStore.setAutoStartEnabled(uid, false);
+  daemonStore.setIsRecovering(uid, false);
+  daemonStore.setDaemonStatus(uid, 'disconnected');
 };
 
 describe('useDaemonLifecycle', () => {
-  beforeEach(() => {
-    vi.mocked(isTauri).mockReturnValue(true);
+  beforeEach(async () => {
+    vi.resetModules();
+    daemonStore = await import('../../features/daemon/store');
+    tauriUtils = await import('../../utils/tauriCommands');
+    daemonStore.resetDaemonStore();
+    vi.mocked(tauriUtils.isTauri).mockReturnValue(true);
     mockStartDaemon.mockReset();
     mockRestartDaemon.mockReset();
     vi.useFakeTimers();
@@ -59,7 +57,7 @@ describe('useDaemonLifecycle', () => {
 
       const expected = [2000, 4000, 8000, 16000];
       for (const delay of expected) {
-        act(() => incrementConnectionAttempts(uid));
+        act(() => daemonStore.incrementConnectionAttempts(uid));
         expect(result.current.nextRetryDelay).toBe(delay);
       }
     });
@@ -74,7 +72,7 @@ describe('useDaemonLifecycle', () => {
 
       observed.push(result.current.nextRetryDelay ?? -1);
       for (let i = 0; i < result.current.MAX_RECONNECTION_ATTEMPTS - 1; i++) {
-        act(() => incrementConnectionAttempts(uid));
+        act(() => daemonStore.incrementConnectionAttempts(uid));
         if (result.current.nextRetryDelay != null) {
           observed.push(result.current.nextRetryDelay);
         }
@@ -103,12 +101,12 @@ describe('useDaemonLifecycle', () => {
       const max = result.current.MAX_RECONNECTION_ATTEMPTS;
 
       act(() => {
-        for (let i = 0; i < max - 1; i++) incrementConnectionAttempts(uid);
+        for (let i = 0; i < max - 1; i++) daemonStore.incrementConnectionAttempts(uid);
       });
       expect(result.current.maxAttemptsReached).toBe(false);
       expect(result.current.nextRetryDelay).not.toBeNull();
 
-      act(() => incrementConnectionAttempts(uid));
+      act(() => daemonStore.incrementConnectionAttempts(uid));
       expect(result.current.connectionAttempts).toBe(max);
       expect(result.current.maxAttemptsReached).toBe(true);
       expect(result.current.nextRetryDelay).toBeNull();
@@ -122,7 +120,7 @@ describe('useDaemonLifecycle', () => {
       const { result } = renderHook(() => useDaemonLifecycle(uid));
       act(() => {
         for (let i = 0; i < result.current.MAX_RECONNECTION_ATTEMPTS; i++) {
-          incrementConnectionAttempts(uid);
+          daemonStore.incrementConnectionAttempts(uid);
         }
       });
       expect(result.current.maxAttemptsReached).toBe(true);
@@ -140,9 +138,9 @@ describe('useDaemonLifecycle', () => {
       const { useDaemonLifecycle } = await import('../useDaemonLifecycle');
       const uid = freshUser('retry');
       resetUser(uid);
-      setAutoStartEnabled(uid, true);
-      setDaemonStatus(uid, 'error');
-      incrementConnectionAttempts(uid);
+      daemonStore.setAutoStartEnabled(uid, true);
+      daemonStore.setDaemonStatus(uid, 'error');
+      daemonStore.incrementConnectionAttempts(uid);
       mockStartDaemon.mockResolvedValue({ result: { state: 'Running' }, logs: [] });
 
       const { result } = renderHook(() => useDaemonLifecycle(uid));
@@ -162,7 +160,7 @@ describe('useDaemonLifecycle', () => {
       const { useDaemonLifecycle } = await import('../useDaemonLifecycle');
       const uid = freshUser('stable-effect');
       resetUser(uid);
-      setAutoStartEnabled(uid, true);
+      daemonStore.setAutoStartEnabled(uid, true);
       const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
       const addEventListenerSpy = vi.spyOn(document, 'addEventListener');
       const removeEventListenerSpy = vi.spyOn(document, 'removeEventListener');
@@ -184,11 +182,11 @@ describe('useDaemonLifecycle', () => {
         expect(visibilityAddCount()).toBe(1);
 
         act(() => {
-          setDaemonStatus(uid, 'starting');
-          setIsRecovering(uid, true);
-          incrementConnectionAttempts(uid);
-          setDaemonStatus(uid, 'running');
-          setIsRecovering(uid, false);
+          daemonStore.setDaemonStatus(uid, 'starting');
+          daemonStore.setIsRecovering(uid, true);
+          daemonStore.incrementConnectionAttempts(uid);
+          daemonStore.setDaemonStatus(uid, 'running');
+          daemonStore.setIsRecovering(uid, false);
         });
 
         expect(lifecycleLogCount('[DaemonLifecycle] Setting up daemon lifecycle management')).toBe(
@@ -219,7 +217,7 @@ describe('useDaemonLifecycle', () => {
       resetUser(uid);
       // Enable auto-start before mount so the visibility listener captures the
       // "disconnected + autoStart + !recovering" branch on the very first render.
-      setAutoStartEnabled(uid, true);
+      daemonStore.setAutoStartEnabled(uid, true);
       mockStartDaemon.mockResolvedValue({ result: { state: 'Running' }, logs: [] });
       setVisibility('visible');
 
@@ -246,7 +244,7 @@ describe('useDaemonLifecycle', () => {
       const { useDaemonLifecycle } = await import('../useDaemonLifecycle');
       const uid = freshUser('vis-off');
       resetUser(uid);
-      setAutoStartEnabled(uid, false);
+      daemonStore.setAutoStartEnabled(uid, false);
       setVisibility('visible');
 
       renderHook(() => useDaemonLifecycle(uid));
@@ -269,8 +267,8 @@ describe('useDaemonLifecycle', () => {
       const { useDaemonLifecycle } = await import('../useDaemonLifecycle');
       const uid = freshUser('vis-running');
       resetUser(uid);
-      setAutoStartEnabled(uid, true);
-      setDaemonStatus(uid, 'running');
+      daemonStore.setAutoStartEnabled(uid, true);
+      daemonStore.setDaemonStatus(uid, 'running');
       setVisibility('visible');
 
       renderHook(() => useDaemonLifecycle(uid));

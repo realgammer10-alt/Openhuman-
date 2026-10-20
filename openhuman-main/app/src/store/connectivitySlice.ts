@@ -16,11 +16,21 @@ import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 export type InternetState = 'online' | 'offline';
 export type CoreState = 'reachable' | 'unreachable' | 'unknown';
 export type BackendState = 'connected' | 'disconnected' | 'connecting';
+export type ApiHealthStatus = 'unknown' | 'healthy' | 'unhealthy';
+
+export interface ApiHealthSnapshot {
+  status: ApiHealthStatus;
+  checkedAt: string | null;
+  latencyMs: number | null;
+  httpStatus: number | null;
+  failureReason: string | null;
+}
 
 export interface ConnectivityState {
   internet: InternetState;
   core: CoreState;
   backend: BackendState;
+  apiHealth: ApiHealthSnapshot;
   /**
    * Last error string emitted per channel, if any. Cleared on the next
    * successful state for that channel. UI surfaces these in tooltips /
@@ -33,6 +43,13 @@ const initialState: ConnectivityState = {
   internet: typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'online',
   core: 'unknown',
   backend: 'connecting',
+  apiHealth: {
+    status: 'unknown',
+    checkedAt: null,
+    latencyMs: null,
+    httpStatus: null,
+    failureReason: null,
+  },
   lastError: {},
 };
 
@@ -70,8 +87,11 @@ const slice = createSlice({
         state.lastError.backend = action.payload.error;
       }
     },
+    setApiHealth(state, action: PayloadAction<ApiHealthSnapshot>) {
+      state.apiHealth = action.payload;
+    },
   },
 });
 
-export const { setInternet, setCore, setBackend } = slice.actions;
+export const { setInternet, setCore, setBackend, setApiHealth } = slice.actions;
 export default slice.reducer;

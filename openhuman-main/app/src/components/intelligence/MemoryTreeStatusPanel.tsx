@@ -137,6 +137,8 @@ interface MemoryTreeStatusPanelProps {
  * cleanly. `{count}` placeholders are substituted client-side because
  * `t()` does not interpolate (see `I18nContext.tsx`).
  */
+const numberFormatter = new Intl.NumberFormat('en-US');
+
 function formatRelativeMs(ms: number, t: TFn, neverLabel: string): string {
   if (!ms || ms <= 0) return neverLabel;
   const diffMs = Date.now() - ms;
@@ -304,7 +306,7 @@ function IntegrationHealthStrip({
                   <span>
                     {t('memoryTree.status.integrationChunks').replace(
                       '{count}',
-                      new Intl.NumberFormat().format(row.chunks_synced)
+                      numberFormatter.format(row.chunks_synced)
                     )}
                   </span>
                   <span>
@@ -488,7 +490,7 @@ export function MemoryTreeStatusPanel({ onToast }: MemoryTreeStatusPanelProps) {
             <div className={skeletonClass} />
           ) : (
             <div className={valueClass} data-testid="memory-tree-total-chunks">
-              {new Intl.NumberFormat().format(status.total_chunks)}
+              {numberFormatter.format(status.total_chunks)}
             </div>
           )}
         </div>

@@ -39,6 +39,10 @@ import CoreStateProvider, { useCoreState } from './providers/CoreStateProvider';
 import SocketProvider from './providers/SocketProvider';
 import ThemeProvider from './providers/ThemeProvider';
 import { trackPageView } from './services/analytics';
+import {
+  startBackendHealthMonitor,
+  stopBackendHealthMonitor,
+} from './services/backendHealthMonitor';
 import { startCoreHealthMonitor, stopCoreHealthMonitor } from './services/coreHealthMonitor';
 import {
   startInternetStatusListener,
@@ -62,10 +66,11 @@ import { DEV_FORCE_ONBOARDING } from './utils/config';
 startWebviewAccountService();
 startWebviewNotificationsService();
 startNativeNotificationsService();
-// Connectivity status (#1527): wire navigator.onLine + start core sidecar
-// health poll. Both idempotent via internal `started` guards.
+// Connectivity status: track internet, local core, and hosted API health.
+// Monitors are idempotent via internal `started` guards.
 startInternetStatusListener();
 startCoreHealthMonitor();
+startBackendHealthMonitor();
 
 export function stopBootServicesForHmr(): void {
   stopWebviewAccountService();
@@ -73,6 +78,7 @@ export function stopBootServicesForHmr(): void {
   stopNativeNotificationsService();
   stopInternetStatusListener();
   stopCoreHealthMonitor();
+  stopBackendHealthMonitor();
 }
 
 if (import.meta.hot) {

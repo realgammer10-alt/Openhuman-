@@ -19,6 +19,7 @@ import {
   startMockServer,
   stopMockServer,
 } from '../../../scripts/mock-api-core.mjs';
+import { resetDaemonStore } from '../features/daemon/store';
 
 const DEFAULT_TEST_MOCK_API_PORT = 5005;
 
@@ -270,6 +271,12 @@ if (!process.env.DEBUG_TESTS) {
 afterEach(() => {
   clearRequestLog();
   cleanup();
+  resetDaemonStore();
+  // Clear browser-persisted state between tests so unrelated suites cannot
+  // leak localStorage/sessionStorage into later render flows.
+  window.localStorage.clear();
+  window.sessionStorage.clear();
+  vi.clearAllMocks();
   // Re-seed the IPC handle after any test that may have deleted it
   // (e.g. tests exercising the CEF-gap branch of `isTauri()`). Without
   // this, sibling tests in the same jsdom worker would silently regress
@@ -284,6 +291,7 @@ afterAll(async () => {
 
 // Reset rate limiter per-request counter before each test.
 beforeEach(async () => {
+  resetDaemonStore();
   resetMockBehavior();
   try {
     const { resetRequestCallCount } = await import('../lib/mcp/rateLimiter');

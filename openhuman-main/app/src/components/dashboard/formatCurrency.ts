@@ -7,17 +7,18 @@
 export function formatCurrency(amountUsd: number, currency: string): string {
   const safe = Number.isFinite(amountUsd) ? amountUsd : 0;
   const normalized = currency?.trim() ? currency.trim().toUpperCase() : 'USD';
+  const pattern = { maximumFractionDigits: safe >= 100 ? 0 : 2 };
   try {
-    return new Intl.NumberFormat(undefined, {
+    return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: normalized,
-      maximumFractionDigits: safe >= 100 ? 0 : 2,
+      ...pattern,
     }).format(safe);
   } catch {
-    return new Intl.NumberFormat(undefined, {
+    return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
-      maximumFractionDigits: safe >= 100 ? 0 : 2,
+      ...pattern,
     }).format(safe);
   }
 }

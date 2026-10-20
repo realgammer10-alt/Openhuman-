@@ -36,8 +36,10 @@ function formatTimeAgo(epochSeconds: number): string {
   return `${(diff / 31536000).toFixed(1)}y ago`;
 }
 
+const numberFormatter = new Intl.NumberFormat('en-US');
+
 function formatNumber(value: number): string {
-  return new Intl.NumberFormat().format(value);
+  return numberFormatter.format(value);
 }
 
 export function MemoryStatsBar(props: MemoryStatsBarProps) {

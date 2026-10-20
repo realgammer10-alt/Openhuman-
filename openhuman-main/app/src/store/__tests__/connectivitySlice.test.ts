@@ -1,8 +1,38 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import connectivityReducer, { setBackend, setCore, setInternet } from '../connectivitySlice';
+import connectivityReducer, {
+  setApiHealth,
+  setBackend,
+  setCore,
+  setInternet,
+} from '../connectivitySlice';
 
 describe('connectivitySlice', () => {
+  it('tracks API endpoint health details independently', () => {
+    const initial = connectivityReducer(undefined, { type: '@@test/init' });
+    expect(initial.apiHealth.status).toBe('unknown');
+
+    const state = connectivityReducer(
+      initial,
+      setApiHealth({
+        status: 'unhealthy',
+        checkedAt: '2026-10-20T00:00:00.000Z',
+        latencyMs: 6000,
+        httpStatus: 504,
+        failureReason: 'http-5xx',
+      })
+    );
+
+    expect(state.apiHealth).toEqual({
+      status: 'unhealthy',
+      checkedAt: '2026-10-20T00:00:00.000Z',
+      latencyMs: 6000,
+      httpStatus: 504,
+      failureReason: 'http-5xx',
+    });
+    expect(state.backend).toBe(initial.backend);
+  });
+
   it('setInternet flips the internet channel and tracks errors only on offline', () => {
     let state = connectivityReducer(undefined, setInternet({ value: 'offline', error: 'no wifi' }));
     expect(state.internet).toBe('offline');

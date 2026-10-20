@@ -57,6 +57,7 @@ const AppRoutesIOS: FC = () => {
       <Route path="/pair" element={<PairScreen />} />
 
       {/* Surfaced pages on iOS: Human, Chat, Settings. */}
+      <Route path="/projects" element={<RequirePairing><Navigate to="/human" replace /></RequirePairing>} />
       <Route
         path="/human"
         element={

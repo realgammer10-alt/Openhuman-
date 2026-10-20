@@ -22,7 +22,7 @@ const ContextEligibilityBadge = ({
 }) => {
   const { t } = useT();
   if (!eligibility) return null;
-  const fmt = (n: number) => n.toLocaleString();
+  const fmt = (n: number) => new Intl.NumberFormat('en-US').format(n);
   if (eligibility.status === 'ok') {
     return (
       <span

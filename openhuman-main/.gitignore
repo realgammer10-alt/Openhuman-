@@ -30,8 +30,8 @@ dist-web
 
 # Environment variables
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # pnpm local store (created when --store-dir points into the repo)
 .pnpm-store/

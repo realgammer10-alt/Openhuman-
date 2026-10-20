@@ -4,6 +4,7 @@ const en: TranslationMap = {
   // Navigation
   'nav.home': 'Home',
   'nav.human': 'Human',
+  'nav.projects': 'Projects',
   'nav.chat': 'Chat',
   'nav.connections': 'Connections',
   'nav.memory': 'Intelligence',
@@ -14,6 +15,22 @@ const en: TranslationMap = {
   'nav.switchAgentProfile': 'Switch agent profile',
   'nav.defaultAgentProfile': 'Default agent',
   'nav.noAgentProfiles': 'No agent profiles found',
+
+  // Projects
+  'projects.eyebrow': 'Your workspace',
+  'projects.title': 'Projects',
+  'projects.description': 'Create and manage project folders in your OpenHuman projects directory.',
+  'projects.nameLabel': 'Project name',
+  'projects.namePlaceholder': 'e.g. Website redesign',
+  'projects.create': 'Create project',
+  'projects.creating': 'Creating…',
+  'projects.listTitle': 'Your projects',
+  'projects.refresh': 'Refresh',
+  'projects.refreshing': 'Refreshing…',
+  'projects.loading': 'Loading projects…',
+  'projects.empty': 'No projects yet. Create a project folder to get started.',
+  'projects.open': 'Open folder',
+  'projects.opening': 'Opening…',
 
   // Common
   'common.cancel': 'Cancel',

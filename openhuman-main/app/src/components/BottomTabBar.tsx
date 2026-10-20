@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useT } from '../lib/i18n/I18nContext';
+import { getIsMobile } from '../lib/platform';
 import { useCoreState } from '../providers/CoreStateProvider';
 import { trackEvent } from '../services/analytics';
 import { selectCompanionSessionActive } from '../store/companionSlice';
@@ -36,6 +37,21 @@ const makeTabs = (t: (key: string) => string) => [
           strokeLinejoin="round"
           strokeWidth={1.8}
           d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14c-4 0-7 2.5-7 6h14c0-3.5-3-6-7-6z"
+        />
+      </svg>
+    ),
+  },
+  {
+    id: 'projects',
+    label: t('nav.projects'),
+    path: '/projects',
+    icon: (
+      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.8}
+          d="M3.75 6.75A1.75 1.75 0 015.5 5h4l2 2h7A1.75 1.75 0 0120.25 8.75v8.5A1.75 1.75 0 0118.5 19h-13a1.75 1.75 0 01-1.75-1.75v-10.5z"
         />
       </svg>
     ),
@@ -142,7 +158,10 @@ const BottomTabBar = () => {
   // so an absent theme branch can't crash the bar.
   const tabBarLabels = useAppSelector(state => state.theme?.tabBarLabels ?? 'hover');
   const labelsAlwaysVisible = tabBarLabels === 'always';
-  const tabs = useMemo(() => makeTabs(t), [t]);
+  const tabs = useMemo(
+    () => (getIsMobile() ? makeTabs(t).filter(tab => tab.id !== 'projects') : makeTabs(t)),
+    [t]
+  );
 
   const hiddenPaths = ['/', '/login'];
   if (

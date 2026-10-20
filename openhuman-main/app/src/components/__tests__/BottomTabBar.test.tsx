@@ -12,6 +12,7 @@ import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { clearTestPlatform, setTestPlatform } from '../../lib/platform';
 import accountsReducer from '../../store/accountsSlice';
 import companionReducer from '../../store/companionSlice';
 import notificationReducer from '../../store/notificationSlice';
@@ -106,6 +107,15 @@ async function renderBottomTabBar(pathname = '/home', opts: RenderOpts | boolean
 describe('BottomTabBar', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearTestPlatform();
+  });
+
+  it.each(['ios', 'android'])('hides the desktop-only Projects tab on %s targets', async platform => {
+    setTestPlatform(platform as 'ios' | 'android');
+    await renderBottomTabBar('/home');
+
+    expect(screen.queryByRole('button', { name: 'Projects' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Chat' })).toBeInTheDocument();
   });
 
   // [#1123] Covers line 222 — walkthroughAttr object created per-tab inside .map()
@@ -135,6 +145,20 @@ describe('BottomTabBar', () => {
   it('still shows the Rewards tab for local sessions', async () => {
     await renderBottomTabBar('/home', { tokenValue: 'header.payload.local' });
     expect(screen.getByRole('button', { name: 'Rewards' })).toBeInTheDocument();
+  });
+
+  it('tracks navigation to Projects', async () => {
+    const { trackEvent } = await import('../../services/analytics');
+    await renderBottomTabBar('/home');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Projects' }));
+
+    expect(trackEvent).toHaveBeenCalledWith('tab_bar_change', {
+      from_tab: 'home',
+      to_tab: 'projects',
+      from_path: '/home',
+      to_path: '/projects',
+    });
   });
 
   it('renders the pulsing companion dot on the Settings tab when a session is active', async () => {

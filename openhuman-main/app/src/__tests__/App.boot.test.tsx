@@ -1,6 +1,5 @@
 /**
- * Tests that App.tsx calls startInternetStatusListener and startCoreHealthMonitor
- * at module boot time (lines 50-51, #1527).
+ * Tests that App.tsx starts connectivity and health monitors at module boot.
  *
  * We must mock every service/component that App.tsx (or its recursive imports)
  * pulls in at module scope to keep the test fast and isolated.
@@ -13,6 +12,8 @@ const startInternetStatusListenerMock = vi.fn();
 const stopInternetStatusListenerMock = vi.fn();
 const startCoreHealthMonitorMock = vi.fn();
 const stopCoreHealthMonitorMock = vi.fn();
+const startBackendHealthMonitorMock = vi.fn();
+const stopBackendHealthMonitorMock = vi.fn();
 const startWebviewAccountServiceMock = vi.fn();
 const stopWebviewAccountServiceMock = vi.fn();
 const startWebviewNotificationsServiceMock = vi.fn();
@@ -28,6 +29,11 @@ vi.mock('../services/internetStatusListener', () => ({
 vi.mock('../services/coreHealthMonitor', () => ({
   startCoreHealthMonitor: startCoreHealthMonitorMock,
   stopCoreHealthMonitor: stopCoreHealthMonitorMock,
+}));
+
+vi.mock('../services/backendHealthMonitor', () => ({
+  startBackendHealthMonitor: startBackendHealthMonitorMock,
+  stopBackendHealthMonitor: stopBackendHealthMonitorMock,
 }));
 
 // Stub out the heavy services that also run at module boot in App.tsx.
@@ -90,11 +96,12 @@ vi.mock('@sentry/react', () => ({
   ErrorBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
-describe('App.tsx boot-time service wiring (lines 50-51)', () => {
-  it('calls startInternetStatusListener and startCoreHealthMonitor at module load', async () => {
+describe('App.tsx boot-time service wiring', () => {
+  it('starts connectivity and health monitors at module load', async () => {
     await import('../App');
     expect(startInternetStatusListenerMock).toHaveBeenCalled();
     expect(startCoreHealthMonitorMock).toHaveBeenCalled();
+    expect(startBackendHealthMonitorMock).toHaveBeenCalled();
   });
 
   it('stops boot-time services from the HMR cleanup helper', async () => {
@@ -107,5 +114,6 @@ describe('App.tsx boot-time service wiring (lines 50-51)', () => {
     expect(stopNativeNotificationsServiceMock).toHaveBeenCalled();
     expect(stopInternetStatusListenerMock).toHaveBeenCalled();
     expect(stopCoreHealthMonitorMock).toHaveBeenCalled();
+    expect(stopBackendHealthMonitorMock).toHaveBeenCalled();
   });
 });

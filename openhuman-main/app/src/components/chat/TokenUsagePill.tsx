@@ -17,6 +17,8 @@ interface PillSeverity {
   label: string;
 }
 
+const numberFormatter = new Intl.NumberFormat('en-US');
+
 function severityFromPct(pct: number): PillSeverity {
   if (pct >= 0.9) {
     return {
@@ -67,8 +69,8 @@ const TokenUsagePill = () => {
         <span
           className="inline-flex items-center gap-1 rounded-full bg-stone-100 dark:bg-neutral-800 px-2 py-1 font-mono text-stone-600 dark:text-neutral-300 ring-1 ring-stone-200/60 dark:ring-neutral-700"
           title={t('token.sessionTokens')
-            .replace('{in}', sessionTokens.inputTokens.toLocaleString())
-            .replace('{out}', sessionTokens.outputTokens.toLocaleString())
+            .replace('{in}', numberFormatter.format(sessionTokens.inputTokens))
+            .replace('{out}', numberFormatter.format(sessionTokens.outputTokens))
             .replace('{turns}', String(sessionTokens.turns))}>
           <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path

@@ -40,6 +40,7 @@ import { ConfirmationModal } from './ConfirmationModal';
 import { SourceSettingsPanel } from './SourceSettingsPanel';
 
 const log = debug('intelligence:memory-sync');
+const numberFormatter = new Intl.NumberFormat('en-US');
 
 interface MemorySourcesRegistryProps {
   onToast?: (toast: Omit<ToastNotification, 'id'>) => void;
@@ -774,7 +775,7 @@ function SourceRow({
                 <span className="inline-flex items-center gap-1 rounded-md bg-sage-100 px-2 py-0.5 text-xs font-medium text-sage-700 dark:bg-sage-500/20 dark:text-sage-300">
                   <CheckIcon />
                   {result.items && result.items > 0
-                    ? `${result.items.toLocaleString()} ${t('memorySources.sync.itemsSynced')}`
+                    ? `${numberFormatter.format(result.items)} ${t('memorySources.sync.itemsSynced')}`
                     : t('memorySources.sync.upToDate')}
                 </span>
               ) : (
@@ -796,7 +797,7 @@ function SourceRow({
             (status.chunks_synced > 0 || status.chunks_pending > 0) && (
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 pl-7 text-xs text-stone-500 dark:text-neutral-400">
                 <span>
-                  {status.chunks_synced.toLocaleString()} {t('sync.chunks')}
+                  {numberFormatter.format(status.chunks_synced)} {t('sync.chunks')}
                 </span>
                 {lastSync && (
                   <span>
@@ -805,7 +806,7 @@ function SourceRow({
                 )}
                 {status.chunks_pending > 0 && (
                   <span>
-                    {status.chunks_pending.toLocaleString()} {t('sync.pending')}
+                    {numberFormatter.format(status.chunks_pending)} {t('sync.pending')}
                   </span>
                 )}
               </div>
